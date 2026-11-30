@@ -78,9 +78,18 @@
             <circle cx="135" cy="128" r="1.6" fill="#fff" opacity="0.7"/>
           </g>
 
+          <!-- kelopak mata merem (buat mood malu/shy) -->
+          <path class="mascot-eyelid mascot-eyelid-left" d="M78 122q10 -7 20 0" stroke="#3a2234" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path class="mascot-eyelid mascot-eyelid-right" d="M122 122q10 -7 20 0" stroke="#3a2234" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+          <!-- air mata (buat mood sedih) -->
+          <path class="mascot-tear mascot-tear-left" d="M84 134q-4 7 0 12q4 3 7 0q4-5 0-12q-3-4-7 0Z" fill="#8ec9f2"/>
+          <path class="mascot-tear mascot-tear-right" d="M128 134q-4 7 0 12q4 3 7 0q4-5 0-12q-3-4-7 0Z" fill="#8ec9f2"/>
+
           <!-- hidung + mulut -->
           <ellipse cx="110" cy="138" rx="3.2" ry="2.4" fill="#d1537a"/>
-          <path class="mascot-mouth" d="M100 144q10 9 20 0" stroke="#3a2234" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path class="mascot-mouth mascot-mouth-happy" d="M100 144q10 9 20 0" stroke="#3a2234" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path class="mascot-mouth mascot-mouth-sad" d="M100 150q10 -8 20 0" stroke="#3a2234" stroke-width="3" fill="none" stroke-linecap="round"/>
         </g>
       </svg>
     </div>
@@ -148,9 +157,23 @@
   function react() {
     if (root.classList.contains("mascot-poked")) return;
     root.classList.add("mascot-poked");
+    const shy = Math.random() < 0.35;
+    if (shy) root.classList.add("mascot-shy");
     if (!reduceMotion) burstSparkles();
-    setTimeout(() => root.classList.remove("mascot-poked"), 650);
+    setTimeout(() => {
+      root.classList.remove("mascot-poked");
+      root.classList.remove("mascot-shy");
+    }, 650);
   }
+
+  // ---- Mood (ikut kondisi data, bukan cuma reaksi sentuhan) ----
+  // "sad": ada langganan yang kelewat jatuh tempo belum ditagih (mata sembab +
+  // air mata). "idle": aman, default senyum biasa.
+  function setMood(mood) {
+    root.dataset.mood = mood === "sad" ? "sad" : "idle";
+  }
+
+  window.AyanaMascot = { setMood, react };
 
   // ---- Bisa digeser (drag) ke posisi mana saja, posisi diingat ----
   function applyStoredPosition() {
