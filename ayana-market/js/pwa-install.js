@@ -64,7 +64,7 @@ const AyanaInstall = (function () {
     deferredPrompt = e;
     if (alreadyInstalled() || recentlyDismissed()) return;
     buildBanner({
-      title: "Unduh Ayana Market?",
+      title: "Unduh Ayana Market Ra cok?",
       actionLabel: "Unduh",
       onAction: async () => {
         if (!deferredPrompt) return;
@@ -83,7 +83,7 @@ const AyanaInstall = (function () {
     setTimeout(() => {
       if (recentlyDismissed()) return;
       buildBanner({
-        title: "Tambahkan ke Layar Utama lewat tombol Bagikan",
+        title: "Tambahkan ke Layar Utama lewat tombol bagikan ia",
         actionLabel: "Oke",
         onAction: () => {},
       });
