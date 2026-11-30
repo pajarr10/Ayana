@@ -1,4 +1,4 @@
-const CACHE_NAME = "ayana-market-v6";
+const CACHE_NAME = "ayana-market-v7";
 const PRECACHE_URLS = [
   "/",
   "/dashboard",
