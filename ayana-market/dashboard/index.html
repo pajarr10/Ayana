@@ -113,21 +113,24 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="text" id="searchInput" placeholder="Cari nama customer / aplikasi" />
           </div>
-          <select class="select-filter" id="filterStatus">
-            <option value="all">Semua Status</option>
-            <option value="active">Masih Aktif</option>
-            <option value="soon">Hampir Habis</option>
-            <option value="expired">Sudah Habis</option>
-            <option value="no_garansi">No Garansi</option>
-          </select>
-          <select class="select-filter" id="filterCategory">
-            <option value="all">Semua Kategori</option>
-            <option value="normal">Normal</option>
-            <option value="sharing">Sharing</option>
-            <option value="private">Private Full</option>
-            <option value="famplan">Family Plan</option>
-            <option value="no_garansi">No Garansi</option>
-          </select>
+          <div class="toolbar-filters">
+            <select class="select-filter" id="filterStatus">
+              <option value="all">Semua Status</option>
+              <option value="active">Masih Aktif</option>
+              <option value="soon">Hampir Habis</option>
+              <option value="expired">Sudah Habis</option>
+              <option value="no_garansi">No Garansi</option>
+            </select>
+            <select class="select-filter" id="filterCategory">
+              <option value="all">Semua Kategori</option>
+              <option value="normal">Normal</option>
+              <option value="sharing">Sharing</option>
+              <option value="private">Private Full</option>
+              <option value="famplan">Family Plan</option>
+              <option value="renew">Renew</option>
+              <option value="no_garansi">No Garansi</option>
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -370,8 +373,11 @@
               <option value="sharing">Sharing</option>
               <option value="private">Private Full</option>
               <option value="famplan">Family Plan</option>
+              <option value="renew">Renew</option>
               <option value="no_garansi">No Garansi</option>
+              <option value="__custom__">+ Kategori baru...</option>
             </select>
+            <input type="text" id="categoryCustomInput" placeholder="Nama kategori baru" hidden />
           </div>
           <div class="field full">
             <label for="notes">Catatan (opsional)</label>
@@ -406,7 +412,7 @@
 
   <div class="mascot" id="mascot" aria-hidden="true"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="/js/conpig.js"></script>
   <script src="/js/supabase-init.js"></script>
   <script src="/js/mascot.js"></script>
