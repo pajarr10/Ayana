@@ -5,6 +5,37 @@ const passwordInput = document.getElementById("password");
 const errorBox = document.getElementById("loginError");
 const loginBtn = document.getElementById("loginBtn");
 
+const THEMES = ["pink", "lavender", "mint", "peach", "sky"];
+
+// Nama toko, tema warna, dan mode glass ikut pengaturan yang disimpan admin
+// di halaman Pengaturan, bukan di-hardcode. Query ini jalan tanpa login
+// (anon), makanya ada policy baca terpisah buat tabel settings.
+async function applyBrandSettings() {
+  try {
+    const { data, error } = await supabaseClient.from("settings").select("*").eq("id", 1).single();
+    if (error || !data) return;
+
+    const siteName = data.site_name || "Ayana Market";
+    document.title = `Login - ${siteName}`;
+    const brandEl = document.querySelector(".login-brand");
+    if (brandEl) {
+      brandEl.textContent = "";
+      const mark = document.createElement("span");
+      mark.className = "brand-mark";
+      mark.textContent = (siteName[0] || "A").toUpperCase();
+      brandEl.appendChild(mark);
+      brandEl.appendChild(document.createTextNode(" " + siteName));
+    }
+
+    const theme = THEMES.includes(data.theme) ? data.theme : "pink";
+    document.documentElement.setAttribute("data-theme-color", theme);
+    document.documentElement.toggleAttribute("data-glass", !!data.glass_enabled);
+  } catch (_) {
+    // Offline / gagal fetch: biarkan tampil default pink, nggak perlu block halaman login
+  }
+}
+applyBrandSettings();
+
 // Kalau sudah login sebelumnya, langsung lempar ke dashboard
 supabaseClient.auth.getSession().then(({ data }) => {
   if (data.session) {
