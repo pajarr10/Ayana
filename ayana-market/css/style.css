@@ -430,6 +430,38 @@ button, input, select, textarea { font-family: inherit; }
   background: transparent;
   color: var(--ink-soft);
 }
+.btn-danger {
+  background: linear-gradient(135deg, #f16a7e, #e14e66);
+  color: var(--white);
+  box-shadow: 0 8px 18px -9px rgba(225, 78, 102, 0.6);
+}
+
+/* ---------- Modal konfirmasi (pengganti window.confirm bawaan browser) ---------- */
+.confirm-modal {
+  max-width: 340px;
+  text-align: center;
+}
+.confirm-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #f16a7e 16%, transparent);
+  color: #e14e66;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+.confirm-modal h2 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+}
+.confirm-modal p {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.confirm-modal .modal-actions { margin-top: 0; }
 
 /* ---------- Table ---------- */
 
