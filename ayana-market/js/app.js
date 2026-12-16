@@ -24,6 +24,39 @@ let sortDir = 1;
 let customCategories = []; // [{ value, label }], kategori yang diketik sendiri sama admin
 const THEMES = ["pink", "lavender", "mint", "peach", "sky"];
 
+// ===== Modal konfirmasi custom (ganti window.confirm bawaan browser) =====
+function showConfirm({ title, body, confirmLabel }) {
+  return new Promise((resolve) => {
+    const overlay = $("confirmModal");
+    $("confirmTitle").textContent = title || "Yakin?";
+    $("confirmBody").textContent = body || "";
+    const okBtn = $("confirmOkBtn");
+    const cancelBtn = $("confirmCancelBtn");
+    okBtn.textContent = confirmLabel || "Hapus";
+    overlay.style.display = "flex";
+
+    function cleanup(result) {
+      overlay.style.display = "none";
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      overlay.removeEventListener("click", onBackdrop);
+      resolve(result);
+    }
+    function onOk() {
+      cleanup(true);
+    }
+    function onCancel() {
+      cleanup(false);
+    }
+    function onBackdrop(e) {
+      if (e.target === overlay) cleanup(false);
+    }
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    overlay.addEventListener("click", onBackdrop);
+  });
+}
+
 // ===== Util =====
 const $ = (id) => document.getElementById(id);
 
@@ -52,14 +85,21 @@ function toast(msg, kind) {
   toast._timer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-function addDays(dateStr, days) {
-  const d = new Date(dateStr + "T00:00:00");
+function addDays(dateStr, days, expireTime) {
+  const time = expireTime && /^\d{2}:\d{2}$/.test(expireTime) ? expireTime : "23:59";
+  const d = new Date(`${dateStr}T${time}:00`);
   d.setDate(d.getDate() + Number(days));
   return d;
 }
 
 function formatDate(d) {
   return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatDateTime(d) {
+  const datePart = formatDate(d);
+  const timePart = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return `${datePart}, ${timePart}`;
 }
 
 function remainingLabel(endDate) {
@@ -79,7 +119,7 @@ function remainingLabel(endDate) {
 }
 
 function statusInfo(sub) {
-  const endDate = addDays(sub.purchase_date, sub.duration_days);
+  const endDate = addDays(sub.purchase_date, sub.duration_days, sub.expire_time);
   const remaining = remainingLabel(endDate);
 
   if (sub.category === "no_garansi" && remaining.kind === "expired") {
@@ -381,7 +421,7 @@ function renderTable() {
         </td>
         <td class="num">${rupiah(sub.price)}</td>
         <td>${formatDate(new Date(sub.purchase_date + "T00:00:00"))}</td>
-        <td>${formatDate(info.endDate)}</td>
+        <td>${formatDateTime(info.endDate)}</td>
         <td><span class="pill ${info.pill}">${info.remaining.text}</span></td>
         <td><span class="pill ${info.pill}">${info.label}</span></td>
         <td>${ssCell}</td>
@@ -516,7 +556,7 @@ function renderReminder() {
       <tr>
         <td>${escapeHtml(sub.customer_name)}</td>
         <td>${escapeHtml(sub.app_name)}</td>
-        <td>${formatDate(info.endDate)}</td>
+        <td>${formatDateTime(info.endDate)}</td>
         <td><span class="pill ${info.pill}">${info.remaining.text}</span></td>
         <td><span class="pill ${info.pill}">${info.label}</span></td>
       </tr>`
@@ -561,13 +601,14 @@ $("exportCsvBtn").addEventListener("click", () => {
   const rows = sortRows(getFilteredRows());
   if (rows.length === 0) return toast("Tidak ada data untuk diekspor");
 
-  const header = ["Customer", "Aplikasi", "Harga", "Tanggal Mulai", "Tanggal Berakhir", "Sisa Waktu", "Status", "Kategori"];
+  const header = ["Customer", "Aplikasi", "Harga", "Tanggal Mulai", "Jam Habis", "Tanggal Berakhir", "Sisa Waktu", "Status", "Kategori"];
   const lines = rows.map(({ sub, info }) => {
     const cells = [
       sub.customer_name,
       sub.app_name,
       sub.price,
       sub.purchase_date,
+      sub.expire_time || "23:59",
       info.endDate.toISOString().slice(0, 10),
       info.remaining.text,
       info.label,
@@ -669,6 +710,7 @@ $("importCsvInput").addEventListener("change", async () => {
   const idxStart = findCol(headerRow, ["tanggal mulai", "purchase_date", "tanggal pembelian"]);
   const idxDuration = findCol(headerRow, ["durasi (hari)", "durasi", "duration_days"]);
   const idxEnd = findCol(headerRow, ["tanggal berakhir", "berakhir", "end_date"]);
+  const idxExpireTime = findCol(headerRow, ["jam habis", "expire_time", "waktu habis"]);
   const idxCategory = findCol(headerRow, ["kategori", "category"]);
 
   if (idxCustomer === -1 || idxApp === -1 || idxPrice === -1 || idxStart === -1) {
@@ -705,12 +747,18 @@ $("importCsvInput").addEventListener("change", async () => {
       category = CATEGORY_LABELS[raw] ? raw : CATEGORY_LABEL_TO_VALUE[raw] || "normal";
     }
 
+    let expireTime = "23:59";
+    if (idxExpireTime !== -1 && /^\d{1,2}:\d{2}$/.test((r[idxExpireTime] || "").trim())) {
+      expireTime = r[idxExpireTime].trim();
+    }
+
     toInsert.push({
       customer_name: customerName,
       app_name: appName,
       price: Number(String(r[idxPrice] || "0").replace(/[^\d.-]/g, "")) || 0,
       duration_days: durationDays,
       purchase_date: purchaseDate,
+      expire_time: expireTime,
       category,
       notes: null,
       icon_data_url: null,
@@ -807,7 +855,12 @@ $("tableBody").addEventListener("click", async (e) => {
   if (action === "edit") openEditModal(sub);
 
   if (action === "delete") {
-    if (!window.confirm(`Hapus langganan ${sub.customer_name} - ${sub.app_name}?`)) return;
+    const ok = await showConfirm({
+      title: "Hapus langganan ini?",
+      body: `${sub.customer_name} - ${sub.app_name} bakal dihapus permanen, nggak bisa dibalikin.`,
+      confirmLabel: "Ya, Hapus",
+    });
+    if (!ok) return;
     const { error } = await supabaseClient.from("subscriptions").delete().eq("id", id);
     if (error) return toast("Gagal hapus: " + error.message);
     toast("Data dihapus", "success");
@@ -841,6 +894,7 @@ function openAddModal() {
   $("ssDataUrl").value = "";
   $("duration").value = 30;
   $("purchaseDate").value = new Date().toISOString().slice(0, 10);
+  $("expireTime").value = "23:59";
   $("ssPreviewWrap").hidden = true;
   $("categoryCustomInput").hidden = true;
   $("categoryCustomInput").value = "";
@@ -856,6 +910,7 @@ function openEditModal(sub) {
   $("price").value = sub.price;
   $("duration").value = sub.duration_days;
   $("purchaseDate").value = sub.purchase_date;
+  $("expireTime").value = sub.expire_time || "23:59";
   $("categoryCustomInput").hidden = true;
   $("categoryCustomInput").value = "";
   const categorySelect = $("category");
@@ -971,6 +1026,7 @@ $("orderForm").addEventListener("submit", async (e) => {
     price: Number($("price").value) || 0,
     duration_days: Number($("duration").value) || 30,
     purchase_date: $("purchaseDate").value,
+    expire_time: $("expireTime").value || "23:59",
     category: $("category").value,
     notes: $("notes").value.trim() || null,
     icon_data_url: $("iconDataUrl").value || null,
